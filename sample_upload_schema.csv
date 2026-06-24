@@ -1,0 +1,9 @@
+lat,lng,location,timestamp,vehicle_number,vehicle_type,violation_type,status
+12.9784,77.6408,Indiranagar 100 Feet Road,2026-06-18 18:20,KA03MN9142,car,double_parked,approved
+12.9785,77.6407,Indiranagar 100 Feet Road,2026-06-18 18:44,KA03MN9142,car,no_parking,approved
+12.9607,77.5767,KR Market approach,2026-06-18 09:10,KA02AB4501,lcv,commercial_spillover,approved
+12.9608,77.5766,KR Market approach,2026-06-18 09:55,KA04LC2088,bus,bus_stop,rejected
+12.9177,77.6238,Silk Board junction,2026-06-18 19:05,KA51TS6112,car,junction,approved
+12.9178,77.6237,Silk Board junction,2026-06-18 19:35,KA51TS6112,car,double_parked,approved
+12.9757,77.6067,MG Road and Brigade Road,2026-06-18 21:15,KA01MR8080,two_wheeler,footpath,approved
+12.9758,77.6066,MG Road and Brigade Road,2026-06-18 21:45,KA01MR8080,two_wheeler,no_parking,unverified

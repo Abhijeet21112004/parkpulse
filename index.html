@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ParkPulse Command | Bengaluru</title>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <link rel="stylesheet" href="styles.css?v=5" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark">PP</div>
+          <div>
+            <h1>ParkPulse Command</h1>
+            <p>Bengaluru illegal parking enforcement optimizer</p>
+          </div>
+        </div>
+        <div class="top-metrics" aria-label="Current operating summary">
+          <div>
+            <span>Mode</span>
+            <strong id="dataMode">Demo feed</strong>
+          </div>
+          <div>
+            <span>Coverage</span>
+            <strong id="coverageMetric">--</strong>
+          </div>
+          <div>
+            <span>Gain</span>
+            <strong id="gainMetric">--</strong>
+          </div>
+          <div>
+            <span>ML Confidence</span>
+            <strong id="confidenceMetric">--</strong>
+          </div>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <aside class="control-rail" aria-label="Controls">
+          <section class="panel control-panel">
+            <div class="section-head">
+              <p>Shift Plan</p>
+              <span id="lastUpdated">Live</span>
+            </div>
+
+            <label class="field">
+              <span>Shift window</span>
+              <select id="shiftSelect">
+                <option value="morning">Morning peak</option>
+                <option value="afternoon">Afternoon</option>
+                <option value="evening" selected>Evening peak</option>
+                <option value="night">Late night</option>
+                <option value="all">Full day</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Patrol units</span>
+              <input id="unitRange" type="range" min="1" max="5" step="1" value="2" />
+              <output id="unitValue" for="unitRange">2 units</output>
+            </label>
+
+            <div class="field">
+              <span>Ranking mode</span>
+              <div class="segmented" role="tablist" aria-label="Ranking mode">
+                <button class="segment active" data-strategy="impact" type="button">Impact</button>
+                <button class="segment" data-strategy="confidence" type="button">Confidence</button>
+                <button class="segment" data-strategy="offenders" type="button">Offenders</button>
+              </div>
+            </div>
+
+            <label class="file-drop" for="csvInput">
+              <input id="csvInput" type="file" accept=".csv,text/csv" />
+              <span>Load CSV</span>
+              <small id="csvStatus">Using localized demo feed</small>
+            </label>
+
+            <button id="resetData" class="secondary-button" type="button">Reset demo feed</button>
+          </section>
+
+          <section class="panel metric-panel">
+            <div class="section-head">
+              <p>Impact Formula</p>
+              <span>Defensible score</span>
+            </div>
+            <div class="formula">
+              <span>Frequency</span>
+              <span>Road criticality</span>
+              <span>Vehicle width</span>
+              <span>Peak multiplier</span>
+              <span>Validity confidence</span>
+              <strong>per officer-hour</strong>
+            </div>
+            <div class="ml-card">
+              <div>
+                <span>AI Model</span>
+                <strong id="modelType">Validity classifier</strong>
+              </div>
+              <div class="ml-metrics">
+                <div>
+                  <span>PR-AUC</span>
+                  <strong id="mlPRAuc">--</strong>
+                </div>
+                <div>
+                  <span>F1</span>
+                  <strong id="mlF1">--</strong>
+                </div>
+                <div>
+                  <span>Test rows</span>
+                  <strong id="mlTestRows">--</strong>
+                </div>
+              </div>
+              <p id="mlSignals">Training on approved vs rejected labels</p>
+            </div>
+          </section>
+
+          <section class="panel route-panel">
+            <div class="section-head">
+              <p>Suggested Route</p>
+              <span id="routeDistance">-- km</span>
+            </div>
+            <ol id="routeList" class="route-list"></ol>
+          </section>
+        </aside>
+
+        <section class="map-zone" aria-label="Hotspot map">
+          <div id="map" class="map"></div>
+          <div id="mapFallback" class="map-fallback hidden" aria-hidden="true"></div>
+          <div class="map-legend">
+            <span><i class="legend-dot high"></i>Top priority</span>
+            <span><i class="legend-dot medium"></i>Watch</span>
+            <span><i class="legend-dot low"></i>Verify</span>
+          </div>
+        </section>
+
+        <aside class="queue-zone" aria-label="Ranked enforcement queue">
+          <section class="panel queue-panel">
+            <div class="section-head">
+              <p>Priority Queue</p>
+              <span id="queueCount">-- hotspots</span>
+            </div>
+            <div id="priorityList" class="priority-list"></div>
+          </section>
+
+          <section class="panel detail-panel">
+            <div class="section-head">
+              <p id="detailRank">Hotspot Detail</p>
+              <span id="detailConfidence">--</span>
+            </div>
+            <h2 id="detailName">Select a hotspot</h2>
+            <p id="detailArea" class="muted">--</p>
+            <div class="detail-grid">
+              <div>
+                <span>Delay impact</span>
+                <strong id="detailDelay">--</strong>
+              </div>
+              <div>
+                <span>Officer yield</span>
+                <strong id="detailYield">--</strong>
+              </div>
+              <div>
+                <span>Repeat offenders</span>
+                <strong id="detailOffenders">--</strong>
+              </div>
+              <div>
+                <span>Peak window</span>
+                <strong id="detailPeak">--</strong>
+              </div>
+            </div>
+            <div class="reason-box">
+              <span>Why ranked here</span>
+              <p id="detailReason">--</p>
+            </div>
+          </section>
+        </aside>
+      </main>
+
+      <section class="bottom-dock" aria-label="Operational analytics">
+        <article class="panel simulator-panel">
+          <div class="section-head">
+            <p>Patrol Simulator</p>
+            <span id="coverageLabel">Top route</span>
+          </div>
+          <div class="comparison">
+            <div>
+              <span>Targeted enforcement</span>
+              <strong id="targetedMinutes">--</strong>
+              <div class="bar-track"><div id="targetedBar" class="bar-fill targeted"></div></div>
+            </div>
+            <div>
+              <span>Random patrol baseline</span>
+              <strong id="baselineMinutes">--</strong>
+              <div class="bar-track"><div id="baselineBar" class="bar-fill baseline"></div></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="panel offender-panel">
+          <div class="section-head">
+            <p>Chronic Offenders</p>
+            <span>Graduated action</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Vehicle</th>
+                  <th>Hits</th>
+                  <th>Common zone</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="offenderTable"></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="panel model-panel">
+          <div class="section-head">
+            <p>Validity Signal</p>
+            <span id="labelShare">-- labeled</span>
+          </div>
+          <div class="model-stats">
+            <div>
+              <span>ML confidence source</span>
+              <strong id="confidenceSource">--</strong>
+            </div>
+            <div>
+              <span>High-confidence hotspots</span>
+              <strong id="highConfidenceCount">--</strong>
+            </div>
+            <div>
+              <span>Held-out PR-AUC</span>
+              <strong id="modelPRAucDock">--</strong>
+            </div>
+            <div>
+              <span>Label source</span>
+              <strong id="labelSource">Demo approvals</strong>
+            </div>
+          </div>
+        </article>
+      </section>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="app.js?v=4"></script>
+  </body>
+</html>
